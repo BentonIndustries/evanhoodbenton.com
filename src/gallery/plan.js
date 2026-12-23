@@ -12,8 +12,8 @@
 
 export const ROOMS = {
   art: { x0: -5, x1: 5, z0: -8, z1: 10, h: 4.2, base: 0.52, tint: [1, 0.98, 0.95], panel: [2.6, 14.4] },
-  photos: { x0: -6, x1: 6, z0: -29.8, z1: -8.3, h: 4.2, base: 0.52, tint: [0.99, 0.98, 0.97], panel: [2.6, 17.6] },
-  childhood: { x0: -11.2, x1: -5.3, z0: -7.3, z1: -1.1, h: 3.1, base: 0.5, tint: [1, 0.94, 0.85] },
+  photos: { x0: -6, x1: 6, z0: -31.6, z1: -8.3, h: 4.2, base: 0.52, tint: [0.99, 0.98, 0.97], panel: [2.6, 19.4] },
+  childhood: { x0: -11.2, x1: -5.3, z0: -7.7, z1: -0.7, h: 3.1, base: 0.5, tint: [1, 0.94, 0.85] },
   music: { x0: 5.3, x1: 11.8, z0: -7.4, z1: -0.9, h: 3.3, base: 0.3, tint: [1, 0.9, 0.8] }
 }
 for (const id in ROOMS) ROOMS[id].id = id
@@ -35,7 +35,7 @@ export const PARTITION = { x: 0, z: -15, w: 5.2, d: 0.3, h: 3.2 }
 export const BENCHES = [
   { x: 0, z: 1.6, w: 0.5, d: 2, h: 0.44, room: 'art' },
   { x: 0, z: -20, w: 0.5, d: 2.4, h: 0.44, room: 'photos' },
-  { x: 0, z: -25, w: 0.5, d: 2.4, h: 0.44, room: 'photos' },
+  { x: 0, z: -26, w: 0.5, d: 2.4, h: 0.44, room: 'photos' },
   { x: -8.2, z: DOOR_Z, w: 0.46, d: 1.3, h: 0.4, room: 'childhood' }
 ]
 export const SEAT = { x: 8.2, z: DOOR_Z, w: 0.5, d: 1.9, h: 0.42 }

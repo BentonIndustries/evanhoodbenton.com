@@ -1,0 +1,38 @@
+# Builds the site whenever main changes and puts the result on the gh-pages
+# branch, which is what GitHub Pages serves at evanhoodbenton.com.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Put the built site on gh-pages
+        run: |
+          git fetch --depth=1 origin gh-pages
+          git worktree add --detach ../site FETCH_HEAD
+          cd ../site
+          git rm -rqf .
+          cp -a "$GITHUB_WORKSPACE/dist/." .
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Publish ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages

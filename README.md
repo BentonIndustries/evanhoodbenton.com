@@ -10,6 +10,11 @@ which is also in `index.html` itself, so it shows without JavaScript.
 
 Needs Node 20.19+ or 22.12+.
 
+## Publishing
+
+Push to `main`. `.github/workflows/publish.yml` builds the site and puts it on the `gh-pages`
+branch, which GitHub Pages serves at evanhoodbenton.com. Don't edit `gh-pages` by hand.
+
 ## Adding work
 
 Everything shown comes from `src/collection.json`. Put files in
