@@ -1,0 +1,17 @@
+{
+  "works": [
+    { "title": "Placeholder: feature piece", "year": "", "medium": "The largest work, facing the entrance", "note": "", "src": "", "alt": "", "aspect": 1.5, "place": "feature" },
+    { "title": "Placeholder 1", "year": "Year", "medium": "Medium", "note": "A sentence or two about the piece can go here.", "src": "", "alt": "", "aspect": 0.8 },
+    { "title": "Placeholder 2", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1.5 },
+    { "title": "Placeholder 3", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1 },
+    { "title": "Placeholder 4", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 0.75 },
+    { "title": "Placeholder 5", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1.33 },
+    { "title": "Placeholder 6", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 0.8 },
+    { "title": "Placeholder 7", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1.5 },
+    { "title": "Placeholder 8", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1 },
+    { "title": "Placeholder 9", "year": "Year", "medium": "Photograph or cover art", "note": "", "src": "", "alt": "", "aspect": 1, "place": "music" }
+  ],
+  "tracks": [
+    { "title": "Placeholder sound", "year": "", "note": "Computer-generated tones, standing in for Evan's music.", "src": "" }
+  ]
+}
