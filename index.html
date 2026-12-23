@@ -3,16 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+    <meta name="description" content="Art, photographs and music by Evan Hood Benton.">
     <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/src/splash.css">
     <title>Evan Hood Benton</title>
   </head>
   <body>
-    <noscript>
-      <h1>Evan Hood Benton</h1>
-      <p><a href="https://www.youtube.com/user/CrystalSkillet/featured">YouTube</a></p>
-      <p><a href="https://www.instagram.com/evanhoodbenton/">Instagram</a></p>
-    </noscript>
-    <div id="app"></div>
+    <!-- Shown until the app starts, and left in place if it can't. -->
+    <div id="app">
+      <main class="splash">
+        <div class="central">
+          <h1>Evan Hood Benton</h1>
+          <div class="links">
+            <a href="https://www.youtube.com/user/CrystalSkillet/featured"><img id="youtube" alt="YouTube" src="/src/assets/youtube.png"></a>
+            <a href="https://www.instagram.com/evanhoodbenton/"><img id="instagram" alt="Instagram" src="/src/assets/instagram.png"></a>
+          </div>
+          <div class="enter"></div>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

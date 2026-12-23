@@ -4,8 +4,9 @@
     <i v-if="locked" class="dot" aria-hidden="true"></i>
 
     <nav v-show="!locked">
-      <a href="#">Leave</a>
       <a href="#list">See everything on one page</a>
+      <!-- The signs in the room do this job; these are for keyboards and screen readers. -->
+      <a v-for="l in links" :key="l.url" class="quiet" :href="l.url" target="_blank" rel="noopener">{{ l.name }}</a>
     </nav>
 
     <p v-if="help && !(touch && work)" class="help">
@@ -15,8 +16,12 @@
     </p>
 
     <div class="caption" :class="{ raised: touch && room === 'music' }" aria-live="polite">
-      <div v-if="work" class="card">
-        <strong>{{ work.title }}</strong>
+      <div v-if="sign !== null" class="card">
+        <span v-if="locked">Click the sign to open Evan's {{ links[sign].name }}</span>
+        <a v-else :href="links[sign].url" target="_blank" rel="noopener">Open Evan's {{ links[sign].name }}</a>
+      </div>
+      <div v-else-if="work && (work.title || work.note)" class="card">
+        <strong v-if="work.title">{{ work.title }}</strong>
         <span v-if="facts">{{ facts }}</span>
         <span v-if="work.note">{{ work.note }}</span>
       </div>
@@ -41,13 +46,14 @@ import { openGallery } from '../gallery/index.js'
 const props = defineProps({ audio: Object })
 const emit = defineEmits(['ready', 'failed', 'go'])
 
-const { works, tracks } = collection
+const { works, tracks, links } = collection
 const touch = matchMedia('(pointer: coarse)').matches
 const canvas = ref(null)
 const open = ref(false)
 const locked = ref(false)
 const help = ref(true)
-const room = ref('main')
+const room = ref('art')
+const sign = ref(null)
 const near = ref(null)
 const sound = ref({})
 const g = shallowRef(null)
@@ -57,7 +63,7 @@ let gone = false
 let timer
 
 onMounted(async () => {
-  // Arriving straight on #gallery there was no click yet, so make the audio
+  // Arriving at the front page there was no click yet, so make the audio
   // context now; it starts with the first click or key press.
   const Ctx = window.AudioContext || window.webkitAudioContext
   const audio = props.audio || (Ctx && new Ctx())
@@ -65,9 +71,10 @@ onMounted(async () => {
     // Let the "opening" message paint before the heavy work starts.
     await new Promise(resolve => setTimeout(resolve, 60))
     const made = await openGallery(canvas.value, {
-      works, tracks, audio,
+      works, tracks, links, audio,
       on: {
         near: i => { near.value = i },
+        sign: i => { sign.value = i },
         room: r => { room.value = r },
         sound: s => { sound.value = s },
         lock: l => {
@@ -76,7 +83,7 @@ onMounted(async () => {
           help.value = true
           if (l) timer = setTimeout(() => { help.value = false }, 9000)
         },
-        exit: () => emit('go', 'home')
+        exit: () => emit('go', 'links')
       }
     })
     if (gone) return made.close()
@@ -84,7 +91,7 @@ onMounted(async () => {
     if (import.meta.env.DEV) window.gallery = made
   } catch (e) {
     console.error(e)
-    if (!gone) emit('failed') // no WebGL: show the one-page version
+    if (!gone) emit('failed') // no WebGL: show the simple page
     return
   }
   emit('ready')
@@ -114,6 +121,8 @@ nav a { padding: 12px 16px; color: inherit; font-size: 15px; text-underline-offs
 .caption { position: absolute; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
 .card { max-width: min(480px, calc(100vw - 32px)); padding: 14px 20px; font-size: 15px; line-height: 1.45; }
 .card > * { display: block; }
+.card a { color: inherit; text-underline-offset: 3px; pointer-events: auto; padding: 4px 0; }
+.quiet:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .card span { color: #4b5a68; }
 .panel { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 290px; }
 .panel.touch { left: 16px; right: 16px; width: auto; max-width: 480px; margin: 0 auto; bottom: max(16px, env(safe-area-inset-bottom)); }

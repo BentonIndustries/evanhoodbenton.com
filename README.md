@@ -1,6 +1,8 @@
 # evanhoodbenton.com
 
-A front page, a walkable 3D gallery of Evan's work, and the same work on one plain page.
+A walkable 3D gallery of Evan's work, with everything also on one plain page (`#list`).
+If the gallery can't open, visitors get a simple page with his name and links (`#links`),
+which is also in `index.html` itself, so it shows without JavaScript.
 
     npm install
     npm run dev       # work on it locally
@@ -10,20 +12,25 @@ Needs Node 20.19+ or 22.12+.
 
 ## Adding work
 
-Everything shown comes from `src/collection.json`. Put files in `public/art/` and `public/music/`, then fill in an entry:
+Everything shown comes from `src/collection.json`. Put files in
+`public/art/`, `public/photos/` and `public/music/`, then add an entry under `works`:
 
     { "title": "...", "year": "...", "medium": "...", "note": "...",
       "src": "/art/file.jpg", "alt": "What the picture shows" }
 
-- Works are hung in order and spaced automatically. Any shape is fine.
-- `"place": "feature"` puts a work on the far wall; `"place": "music"` puts it in the music room.
+- `"place"` is the room: `"art"`, `"photos"`, `"childhood"` or `"music"`.
+- Works hang in the order listed, clockwise from the left of the entrance, spaced automatically.
+  Any shape is fine. If a wall gets crowded they shrink a little; to make a room bigger,
+  change its numbers in `src/gallery/plan.js`.
+- `"feature": true` gives a work the wall you see first (one each in art and photos).
+- `title`, `year`, `medium` and `note` are all optional.
 - `"size": 1.3` makes a work larger, `"frame": "none"` leaves out the white mat.
 - An entry with an empty `src` shows a generated stand-in.
 
 Songs go under `tracks`, and each can have its own photo:
 
     { "title": "...", "year": "...", "note": "...", "src": "/music/file.mp3",
-      "photo": "/art/photo.jpg", "photoAlt": "What the photo shows", "photoCaption": "..." }
+      "photo": "/photos/photo.jpg", "photoAlt": "What the photo shows", "photoCaption": "..." }
 
 - Each song becomes a record on the music room wall. They play in order, or pick one.
 - While a song plays, its photo and name are shown above the record player.
@@ -35,7 +42,7 @@ This repository is public, and anything pushed stays in its history even if dele
 Only add resized copies with location data removed. Put originals in `originals/`, which git
 ignores, then (needs `brew install imagemagick exiftool`):
 
-    magick mogrify -path public/art -auto-orient -resize '2000x2000>' -quality 88 -format jpg originals/*
+    magick mogrify -path public/art -auto-orient -resize '2000x2000>' -quality 88 -format jpg originals/*   # or public/photos
     exiftool -all= --icc_profile:all -overwrite_original public/art
     exiftool -r -if '$GPSLatitude' -filename public/art
 
@@ -44,9 +51,10 @@ The last line lists any file that still has a location; it should name none.
 
 ## Where things are
 
-- `src/gallery/plan.js`: room sizes, furniture, where work hangs, where you can walk
+- `src/gallery/plan.js`: room sizes, doorways, furniture, where work hangs, finding a way around
 - `src/gallery/room.js`: builds the rooms
 - `src/gallery/light.js`: lighting, worked out once at load
 - `src/gallery/controls.js`, `sound.js`: walking, and music that carries through the doorway
+- `src/gallery/signs.js`: the link signs
 - `src/gallery/songs.js`: the records, and the photo and name of the current song
 - `src/gallery/placeholders.js`: the stand-in art and sound

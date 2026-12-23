@@ -1,8 +1,8 @@
-import { CONSOLE, DOOR, DOOR_Z, inMusic } from './plan.js'
+import { CONSOLE, MUSIC, DOOR_Z, roomAt } from './plan.js'
 import { placeholderTone } from './placeholders.js'
 
 /**
- * Plays the tracks from the record console. From the main room you hear it
+ * Plays the tracks from the record console. From the art room you hear it
  * through the doorway, quiet and muffled; it opens up as you walk in.
  */
 export class Sound {
@@ -70,11 +70,12 @@ export class Sound {
 
   hear (x, z, yaw) {
     if (!this.el) return
-    const here = inMusic(x)
+    const room = roomAt(x, z)
+    const here = room === 'music'
     // Outside, the sound seems to come from the doorway.
-    const sx = here ? CONSOLE.x : DOOR.x0
+    const sx = here ? CONSOLE.x : MUSIC.x0
     const d = Math.hypot(sx - x, DOOR_Z - z)
-    const level = here ? 0.95 / (1 + d * 0.13) : 0.5 / (1 + d * d * 0.09)
+    const level = here ? 0.95 / (1 + d * 0.13) : (room === 'art' ? 0.5 : 0.16) / (1 + d * d * 0.09)
     const cutoff = here ? 18000 : 500 + 3500 * Math.exp(-d * 0.7)
     const angle = Math.atan2(sx - x, -(DOOR_Z - z)) + yaw
     const t = this.ctx.currentTime

@@ -1,0 +1,31 @@
+/* The simple page. Kept apart from the app so index.html can show it even if
+   no JavaScript runs. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #fff; }
+#app {
+  font-family: Avenir, 'Avenir Next', 'Nunito Sans', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #2c3e50;
+}
+.splash {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-flow: column nowrap;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.splash .central { width: 25vw; min-width: 300px; }
+.splash .links { display: flex; justify-content: space-around; align-items: center; width: 100%; }
+.splash #youtube { height: 50px; }
+.splash #instagram { height: 35px; }
+.splash .enter {
+  margin-top: 56px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}

@@ -1,4 +1,4 @@
-import { START, DOOR, DOOR_Z, canStand, inMusic } from './plan.js'
+import { START, canStand, route } from './plan.js'
 
 const KEYS = {
   KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b',
@@ -81,22 +81,26 @@ export class Controls {
     this.moved = true
   }
 
-  /** Walk to a spot, through the doorway if need be, then turn to face something. */
+  /** Walk to a spot, round corners and through doorways, then turn to face something. */
   goTo (x, z, face) {
-    const steps = []
-    if (inMusic(this.x) !== inMusic(x)) {
-      const sides = [DOOR.x0 - 0.7, DOOR.x1 + 0.7]
-      if (inMusic(this.x)) sides.reverse()
-      sides.forEach(s => steps.push([s, DOOR_Z]))
+    if (!canStand(x, z)) { // a tap right by a wall or bench: as near as you can get
+      let best = null
+      for (let r = 0.1; r < 1.2 && !best; r += 0.1) {
+        for (let a = 0; a < 6.28 && !best; a += 0.4) {
+          const p = [x + Math.cos(a) * r, z + Math.sin(a) * r]
+          if (canStand(...p)) best = p
+        }
+      }
+      if (!best) return
+      [x, z] = best
     }
-    steps.push([x, z])
     if (calm.matches) {
-      if (canStand(x, z)) { this.x = x; this.z = z }
+      this.x = x; this.z = z
       if (face) [this.yaw, this.pitch] = this.aim(face)
       this.moved = true
       return
     }
-    this.path = { steps, face, stuck: 0 }
+    this.path = { steps: route(this.x, this.z, x, z), face, stuck: 0 }
   }
 
   aim ([x, y, z]) {
@@ -123,14 +127,15 @@ export class Controls {
       const dx = gx - this.x; const dz = gz - this.z
       const d = Math.hypot(dx, dz)
       const last = p.steps.length === 1
-      if (d < (last ? 0.04 : 0.25) || p.stuck > 0.5) {
+      if (d < (last ? 0.04 : 0.12) || p.stuck > 0.5) {
         p.steps.shift()
         p.stuck = 0
         if (!p.steps.length) { this.path = null; if (p.face) this.turning = p.face }
       } else {
-        const v = last ? Math.min(2.6, d * 2.6 + 0.12) : 2.6
+        const v = last ? Math.min(3, d * 2.6 + 0.12) : 3
         tx = dx / d * v; tz = dz / d * v
         if (p.face && last && d < 2.5) this.ease(p.face, dt * 2.4)
+        else if (p.face && d > 0.5) this.ease([gx, 1.6, gz], dt * 2.6)
       }
     }
     if (this.turning) {

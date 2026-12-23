@@ -40,7 +40,7 @@ function centred (rows, w, h) {
  * The shelf of records on the south wall, and the photo and song name above
  * the record player. `kit` is the room builder's own helpers.
  */
-export function buildSongs (tracks, { world, add, box, M, matte, targets }) {
+export function buildSongs (tracks, { world, add, box, M, matte, clickable, keep }) {
   // --- Records to choose from ---
   const cols = Math.max(6, Math.ceil(tracks.length / 3))
   const step = Math.min(0.72, 5.7 / cols)
@@ -60,7 +60,7 @@ export function buildSongs (tracks, { world, add, box, M, matte, targets }) {
     const n = Math.min(cols, tracks.length - r * cols)
     box(n * step + 0.1, 0.022, 0.1, M.walnut, centre, places[r * cols].y - size / 2 - 0.011, wall - 0.05)
   }
-  tracks.forEach((t, i) => {
+  const faces = tracks.map((t, i) => {
     const { x, y } = places[i]
     box(size, size, 0.012, M.white, x, y, wall - 0.05)
     const face = add(new THREE.PlaneGeometry(size, size, 4, 4), matte('#ffffff', { map: sleeveArt(t) }), x, y, wall - 0.0575)
@@ -70,10 +70,11 @@ export function buildSongs (tracks, { world, add, box, M, matte, targets }) {
       x, y - size / 2 - 0.1, wall - 0.006, world, false)
     name.rotation.y = Math.PI
     name.renderOrder = 3
-    for (const m of [face, name]) { m.userData.track = i; targets.push(m) }
+    for (const m of [face, name]) clickable(m, { track: i })
+    return face
   })
   // A small light on the shelf edge under whichever record is playing
-  const marker = add(new THREE.BoxGeometry(size, 0.014, 0.006), M.lamp, 0, 0, wall - 0.103, world, false)
+  const marker = keep(add(new THREE.BoxGeometry(size, 0.014, 0.006), M.lamp, 0, 0, wall - 0.103, world, false))
 
   // --- Photo and name of the current song ---
   const panel = (w, h, y) => {
@@ -82,18 +83,17 @@ export function buildSongs (tracks, { world, add, box, M, matte, targets }) {
     m.rotation.y = -Math.PI / 2
     m.visible = false
     m.renderOrder = 3
-    return m
+    return keep(m)
   }
   const MAXW = 2.3
   const MAXH = 1.4
   // Two of each: one fades out while the other fades in.
   const sides = [0, 1].map(() => ({ photo: panel(1, 1, 2.2), name: panel(2.3, 0.46, 1.2) }))
-  for (const s of sides) { s.photo.userData.action = 'player'; targets.push(s.photo) }
+  for (const s of sides) clickable(s.photo, { action: 'player' })
   const art = tracks.map(t => {
-    const p = t.picture
     return {
-      photo: p && texture(p),
-      aspect: p ? (p.naturalWidth || p.width) / (p.naturalHeight || p.height) : 1,
+      photo: null, // arrives through setPicture
+      aspect: 1,
       name: centred([[t.title, 100, 100, 600, 1], [[t.year, t.photoCaption].filter(Boolean).join(', '), 50, 178, 400, 0.8]], 1150, 230)
     }
   })
@@ -102,7 +102,16 @@ export function buildSongs (tracks, { world, add, box, M, matte, targets }) {
   let current = -1
   let fading = false
   return {
-    textures: art.flatMap(a => [a.photo, a.name]).filter(Boolean),
+    get textures () { return art.flatMap(a => [a.photo, a.name]).filter(Boolean) },
+    moving: [marker, ...sides.flatMap(s => [s.photo, s.name])],
+    setPicture (i, p) {
+      tracks[i].picture = p
+      faces[i].material.map.dispose()
+      faces[i].material.map = sleeveArt(tracks[i])
+      art[i].photo = texture(p)
+      art[i].aspect = (p.naturalWidth || p.width) / (p.naturalHeight || p.height)
+      if (i === current) { current = -1; this.show(i) }
+    },
     show (i) {
       if (i === current || !tracks[i]) return
       current = i

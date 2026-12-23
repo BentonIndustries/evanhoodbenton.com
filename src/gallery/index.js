@@ -1,50 +1,36 @@
 import * as THREE from 'three'
-import { EYE, CONSOLE, DOOR_Z, SEAT, MUSIC, inMusic, canStand } from './plan.js'
+import { EYE, CONSOLE, DOOR_Z, SEAT, MUSIC, roomAt, canStand } from './plan.js'
 import { buildRoom } from './room.js'
 import { Controls } from './controls.js'
 import { Sound } from './sound.js'
 import { paintPlaceholder, trackPlaceholder } from './placeholders.js'
-import { texture } from './textures.js'
 
 async function loadImage (src) {
-  if (!src) return null
   const image = new Image()
   image.src = src
   try { await image.decode() } catch { console.warn(`Could not load ${src}`); return null }
   return image
 }
 
-async function loadWork (w, i) {
-  const image = await loadImage(w.src) || paintPlaceholder(i, w.aspect || 1)
-  return { ...w, texture: texture(image), aspect: (image.naturalWidth || image.width) / (image.naturalHeight || image.height) }
-}
-
-async function loadTrack (t, i) {
-  let picture = await loadImage(t.photo)
-  // A real song with no photo shows just its name; only stand-ins get stand-in photos.
-  if (!picture && !t.src) picture = trackPlaceholder(i)
-  return { ...t, picture }
-}
-
 /**
  * Open the gallery in a canvas.
  * on.near(index | null): the work the visitor is standing at
- * on.room('main' | 'music'), on.sound({ track, index, playing, muted }), on.lock(bool), on.exit()
+ * on.sign(index | null): the link sign they're standing at
+ * on.room(id), on.sound({ track, index, playing, muted }), on.lock(bool), on.exit()
  */
-export async function openGallery (el, { works, tracks, audio, on }) {
-  const [loaded, playlist] = await Promise.all([
-    Promise.all(works.map(loadWork)), Promise.all(tracks.map(loadTrack))
-  ])
+export async function openGallery (el, { works, tracks, links, audio, on }) {
+  works = works.map(w => ({ ...w, aspect: w.aspect || 1 }))
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor('#ece9e3')
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 40)
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 60)
   camera.rotation.order = 'YXZ'
-  const { all, targets, spots, record, floors, songs } = buildRoom(loaded, playlist)
+  const { all, targets, spots, record, songs, signs, setPicture } = buildRoom(works, tracks.map(t => ({ ...t })), links)
   scene.add(all)
 
   const ray = new THREE.Raycaster()
   const mouse = new THREE.Vector2()
+  let closed = false
 
   function visit (i) {
     const s = spots[i]
@@ -58,36 +44,42 @@ export async function openGallery (el, { works, tracks, audio, on }) {
     controls.goTo(x, z, [s.x, s.y, s.z])
   }
 
+  const inMusic = () => roomAt(controls.x, controls.z) === 'music'
+
   function pick (px, py) {
-    sound.nudge()
     camera.updateMatrixWorld()
     ray.setFromCamera(mouse.set(px, py), camera)
-    const hit = ray.intersectObjects(targets, false)[0]
+    const hit = ray.intersectObjects(targets, false).find(h => h.object.visible)
     if (!hit) return
-    const { work, action, track } = hit.object.userData
+    const { work, action, track, link, floor } = hit.object.userData
     if (work !== undefined) return visit(work)
-    if (track !== undefined && inMusic(controls.x)) return sound.select(track)
+    if (link !== undefined) return window.open(links[link].url, '_blank', 'noopener')
+    if (track !== undefined && inMusic()) return sound.select(track)
     if (action === 'exit') return hit.distance < 3.5 ? on.exit() : controls.goTo(0, 6.6, [0, 1.4, 8])
-    if (action === 'player') return inMusic(controls.x) ? sound.toggle() : controls.goTo(SEAT.x + 0.9, DOOR_Z, [CONSOLE.x, 1, DOOR_Z])
-    if (hit.object.userData.floor) controls.goTo(hit.point.x, hit.point.z)
+    if (action === 'player') return inMusic() ? sound.toggle() : controls.goTo(SEAT.x + 0.9, DOOR_Z, [CONSOLE.x, 1, DOOR_Z])
+    if (floor) controls.goTo(hit.point.x, hit.point.z)
   }
 
   const controls = new Controls(el, { onPick: pick, onLock: on.lock })
+  let sound
   const tell = () => {
     songs?.show(sound?.index ?? 0)
     on.sound({ track: sound?.track, index: sound?.index, playing: !!sound?.playing, muted: !!sound?.muted, available: !!sound?.el })
   }
-  let sound
   sound = new Sound(audio, tracks, () => tell())
   tell()
 
   const off = new AbortController()
+  // Browsers hold sound back until the visitor does something: any click,
+  // tap or key press will do.
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(e, () => sound.nudge(), { signal: off.signal })
+  }
   window.addEventListener('keydown', e => {
-    sound.nudge()
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     // Song keys work only where the songs are, except mute.
     if (e.code === 'KeyM') mute()
-    if (!inMusic(controls.x)) return
+    if (!inMusic()) return
     if (/^Digit[1-9]$/.test(e.code)) sound.select(e.code.slice(5) - 1)
     if (e.code === 'KeyP') sound.toggle()
     if (e.code === 'KeyN') sound.next()
@@ -110,22 +102,26 @@ export async function openGallery (el, { works, tracks, audio, on }) {
   resize()
 
   let near
+  let sign
   let room
   function notice () {
     const { x, z, yaw } = controls
+    const here = roomAt(x, z)
+    const look = (px, pz) => (-Math.sin(yaw) * (px - x) - Math.cos(yaw) * (pz - z)) / Math.hypot(px - x, pz - z)
     let best = null
     let score = 0
     spots.forEach((s, i) => {
-      if (inMusic(s.x) !== inMusic(x)) return
-      const dx = s.x - x; const dz = s.z - z
-      const d = Math.hypot(dx, dz)
-      const facing = (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / d
-      const v = facing / d
-      if (d < s.stand + 0.9 && facing > 0.82 && v > score) { score = v; best = i }
+      // Only from the front, so not through the free-standing wall.
+      if (s.room !== here || (x - s.x) * Math.sin(s.yaw) + (z - s.z) * Math.cos(s.yaw) < 0.2) return
+      const d = Math.hypot(s.x - x, s.z - z)
+      const facing = look(s.x, s.z)
+      if (d < s.stand + 0.9 && facing > 0.82 && facing / d > score) { score = facing / d; best = i }
     })
     if (best !== near) on.near(near = best)
-    const r = inMusic(x) ? 'music' : 'main'
-    if (r !== room) on.room(room = r)
+    const at = signs.findIndex(s => Math.hypot(s.x - x, s.z - z) < 2.2 && look(s.x, s.z) > 0.9)
+    const next = at < 0 ? null : at
+    if (next !== sign) on.sign(sign = next)
+    if (here !== room) on.room(room = here)
   }
 
   function draw () {
@@ -136,11 +132,11 @@ export async function openGallery (el, { works, tracks, audio, on }) {
 
   let last = performance.now()
   function frame (now) {
-    const dt = Math.min(0.05, (now - last) / 1000)
+    const dt = Math.min(0.05, Math.max(0, now - last) / 1000)
     last = now
     controls.step(dt)
     // The record only turns on screen when you could see it.
-    const spinning = sound.playing && controls.x > MUSIC.x0 - 4
+    const spinning = sound.playing && controls.x > MUSIC.x0 - 4 && controls.z > -8
     if (spinning) record.rotation.y -= dt * 3.49 // 33 1/3 rpm
     const fading = songs?.step(dt)
     if (!controls.moved && !spinning && !fading) return // nothing changed: save the battery
@@ -151,13 +147,40 @@ export async function openGallery (el, { works, tracks, audio, on }) {
     }
     draw()
   }
+
+  // The rooms open straight away and the pictures arrive as they load, the
+  // ones you can see from the entrance first.
+  const jobs = [
+    ...works.map((w, i) => ({
+      src: w.src,
+      far: w.feature ? 0 : 1 + ['art', 'music', 'childhood', 'photos'].indexOf(spots[i].room),
+      done: image => setPicture(i, image || paintPlaceholder(i, w.aspect))
+    })),
+    ...tracks.map((t, i) => ({
+      src: t.photo,
+      far: 2,
+      // A real song with no photo shows just its name; only stand-ins get stand-in photos.
+      done: image => { image ||= t.src ? null : trackPlaceholder(i); if (image) songs.setPicture(i, image) }
+    }))
+  ].sort((a, b) => a.far - b.far)
+  const worker = async () => {
+    for (let j; !closed && (j = jobs.shift());) {
+      const image = j.src ? await loadImage(j.src) : null
+      if (closed) return
+      j.done(image)
+      controls.moved = true
+    }
+  }
+  const pictures = Promise.all([...Array.from({ length: 6 }, worker), ...signs.map(s => s.loaded)])
+    .then(() => { controls.moved = true })
+
   draw()
   renderer.setAnimationLoop(frame)
 
   return {
-    renderer, scene, camera, controls, spots, floors, songs, visit, draw, frame, notice, mute, sound,
-    lock: () => controls.lock(),
+    renderer, scene, camera, controls, spots, songs, visit, draw, frame, notice, mute, sound, pictures,
     close () {
+      closed = true
       renderer.setAnimationLoop(null)
       off.abort()
       watch.disconnect()

@@ -78,14 +78,14 @@ export function wrap (g, text, x, y, max, line) {
   return y
 }
 
-/** The card beside a work. 30 x 18 cm. */
+/** The card beside a work. */
 export function label (w) {
   const [c, g] = canvas(750, 450)
   g.fillStyle = '#fbfaf7'
   g.fillRect(0, 0, 750, 450)
   g.fillStyle = INK
   g.font = `600 60px ${FONT}`
-  let y = wrap(g, w.title, 48, 96, 654, 66)
+  let y = w.title ? wrap(g, w.title, 48, 96, 654, 66) : 76
   g.font = `42px ${FONT}`
   g.fillStyle = '#4b5a68'
   const facts = [w.medium, w.year].filter(Boolean).join(', ')
@@ -98,9 +98,10 @@ export function label (w) {
 export function lettering (rows, w, h, color) {
   const [c, g] = canvas(w, h)
   g.fillStyle = color
-  for (const [text, size, y, weight = 400] of rows) {
+  for (const [text, size, y, weight = 400, align = 'left'] of rows) {
     g.font = `${weight} ${size}px ${FONT}`
-    g.fillText(text, 4, y)
+    g.textAlign = align
+    g.fillText(text, align === 'center' ? w / 2 : 4, y)
   }
   return texture(c)
 }
