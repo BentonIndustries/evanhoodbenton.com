@@ -8,27 +8,23 @@
       <a href="#list">See everything on one page</a>
     </nav>
 
-    <p v-if="help" class="help">
+    <p v-if="help && !(touch && work)" class="help">
       <template v-if="touch">Drag to look around. Tap the floor or a picture to walk to it.</template>
       <template v-else-if="!locked">Click to look around with the mouse. Walk with W A S D or the arrow keys.</template>
       <template v-else>Walk with W A S D. Click a picture to go to it. Esc frees the mouse.</template>
     </p>
 
-    <div class="caption" aria-live="polite">
+    <div class="caption" :class="{ raised: touch && room === 'music' }" aria-live="polite">
       <div v-if="work" class="card">
         <strong>{{ work.title }}</strong>
         <span v-if="facts">{{ facts }}</span>
         <span v-if="work.note">{{ work.note }}</span>
       </div>
-      <div v-else-if="room === 'music' && sound.available" class="card">
-        <strong>{{ sound.track.title }}<template v-if="sound.track.year">, {{ sound.track.year }}</template></strong>
-        <span v-if="sound.track.note">{{ sound.track.note }}</span>
-        <span class="buttons">
-          <button type="button" @click="g.sound.toggle()">{{ sound.playing ? 'Pause' : 'Play' }}<kbd v-if="!touch">P</kbd></button>
-          <button v-if="tracks.length > 1" type="button" @click="g.sound.next()">Next<kbd v-if="!touch">N</kbd></button>
-        </span>
-      </div>
     </div>
+
+    <SongPanel v-if="room === 'music' && sound.available" class="panel" :class="{ touch }"
+      :sound="sound" :tracks="tracks" :touch="touch" :locked="locked"
+      @toggle="g.sound.toggle()" @next="g.sound.next()" @select="i => g.sound.select(i)" />
 
     <button v-if="sound.available" v-show="!locked" type="button" class="mute" @click="g.mute()">
       {{ sound.muted ? 'Turn sound on' : 'Mute' }}
@@ -39,6 +35,7 @@
 <script setup>
 import { ref, shallowRef, computed, onMounted, onUnmounted } from 'vue'
 import collection from '../collection.json'
+import SongPanel from './SongPanel.vue'
 import { openGallery } from '../gallery/index.js'
 
 const props = defineProps({ audio: Object })
@@ -118,7 +115,7 @@ nav a { padding: 12px 16px; color: inherit; font-size: 15px; text-underline-offs
 .card { max-width: min(480px, calc(100vw - 32px)); padding: 14px 20px; font-size: 15px; line-height: 1.45; }
 .card > * { display: block; }
 .card span { color: #4b5a68; }
-.card .buttons { display: flex; gap: 10px; margin-top: 10px; pointer-events: auto; }
-.buttons button { border: 1px solid #2c3e50; background: none; padding: 9px 16px; }
-kbd { font: inherit; opacity: .6; margin-left: 8px; }
+.panel { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); width: 290px; }
+.panel.touch { left: 16px; right: 16px; width: auto; max-width: 480px; margin: 0 auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+.caption.raised { bottom: auto; top: 76px; }
 </style>

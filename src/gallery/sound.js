@@ -7,12 +7,17 @@ import { placeholderTone } from './placeholders.js'
  */
 export class Sound {
   constructor (ctx, tracks, onChange) {
-    Object.assign(this, { ctx, tracks, onChange, index: 0, playing: false, muted: false })
+    Object.assign(this, { ctx, tracks, onChange, index: 0, playing: false, muted: false, failed: 0 })
     if (!ctx || !tracks.length) return
     this.el = new Audio()
     this.el.preload = 'auto'
     this.el.addEventListener('ended', () => this.next())
-    this.el.addEventListener('playing', () => this.report(true))
+    this.el.addEventListener('playing', () => { this.failed = 0; this.report(true) })
+    this.el.addEventListener('error', () => { // missing file: move on, but not for ever
+      if (!this.el.getAttribute('src')) return
+      console.warn(`Could not play ${this.track.src}`)
+      if (this.wanted && ++this.failed < this.tracks.length) this.next()
+    })
     this.el.addEventListener('pause', () => this.report(false))
     this.filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 600, Q: 0.4 })
     this.pan = ctx.createStereoPanner?.()
@@ -29,7 +34,7 @@ export class Sound {
 
   load (i) {
     this.index = i
-    this.el.src = this.track.src || placeholderTone()
+    this.el.src = this.track.src || placeholderTone(i)
     this.el.loop = this.tracks.length === 1
     this.onChange()
   }
@@ -52,6 +57,14 @@ export class Sound {
   next () {
     if (!this.el) return
     this.load((this.index + 1) % this.tracks.length)
+    this.play()
+  }
+
+  /** Choose a song. Choosing the one that's on pauses or resumes it. */
+  select (i) {
+    if (!this.el || !this.tracks[i]) return
+    if (i === this.index) return this.toggle()
+    this.load(i)
     this.play()
   }
 

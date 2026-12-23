@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import { MAIN, MUSIC, DOOR, DOOR_Z, BENCH, SEAT, CONSOLE, SPEAKERS, hang } from './plan.js'
 import { makeLights, bake } from './light.js'
 import * as tex from './textures.js'
+import { buildSongs } from './songs.js'
 
 const { PI } = Math
 
-/** Builds everything you can see. `works` already carry their images. */
-export function buildRoom (works) {
+/** Builds everything you can see. `works` and `tracks` already carry their images. */
+export function buildRoom (works, tracks) {
   const world = new THREE.Group()
   const targets = [] // what a click or tap can hit
   const spots = hang(works)
@@ -206,6 +207,8 @@ export function buildRoom (works) {
   write([['Evan Hood', 210, 190, 500], ['Benton', 210, 430, 500]], 1100, 500, 2.5, tex.INK, -3.2, 1.95, MAIN.z0 + 0.006, 0)
   write([['Music', 150, 140, 500]], 520, 190, 0.8, tex.INK, MAIN.x1 - 0.006, 1.62, -5.95, -PI / 2)
 
+  const songs = tracks.length ? buildSongs(tracks, { world, add, box, M, matte, targets }) : null
+
   // Floors. The oak lets a little of a mirrored copy of the room show through,
   // more at low angles, which reads as polish.
   const oakMap = tex.oak()
@@ -247,5 +250,5 @@ export function buildRoom (works) {
 
   const all = new THREE.Group()
   all.add(world, mirror)
-  return { all, targets, spots, record, floors }
+  return { all, targets, spots, record, floors, songs }
 }

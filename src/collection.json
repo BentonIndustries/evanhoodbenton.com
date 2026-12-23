@@ -9,9 +9,13 @@
     { "title": "Placeholder 6", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 0.8 },
     { "title": "Placeholder 7", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1.5 },
     { "title": "Placeholder 8", "year": "Year", "medium": "Medium", "note": "", "src": "", "alt": "", "aspect": 1 },
-    { "title": "Placeholder 9", "year": "Year", "medium": "Photograph or cover art", "note": "", "src": "", "alt": "", "aspect": 1, "place": "music" }
+    { "title": "Placeholder 9", "year": "Year", "medium": "Photograph or cover art", "note": "", "src": "", "alt": "", "aspect": 1, "place": "music" },
+    { "title": "Placeholder 10", "year": "Year", "medium": "Photograph or cover art", "note": "", "src": "", "alt": "", "aspect": 1.5, "place": "music" }
   ],
   "tracks": [
-    { "title": "Placeholder sound", "year": "", "note": "Computer-generated tones, standing in for Evan's music.", "src": "" }
+    { "title": "Placeholder song 1", "year": "Year", "note": "Computer-generated tones, standing in for a song.", "src": "", "photo": "", "photoAlt": "", "photoCaption": "where the photo was taken" },
+    { "title": "Placeholder song 2", "year": "Year", "note": "", "src": "", "photo": "", "photoAlt": "", "photoCaption": "" },
+    { "title": "Placeholder song 3", "year": "Year", "note": "", "src": "", "photo": "", "photoAlt": "", "photoCaption": "" },
+    { "title": "Placeholder song 4", "year": "Year", "note": "", "src": "", "photo": "", "photoAlt": "", "photoCaption": "" }
   ]
 }

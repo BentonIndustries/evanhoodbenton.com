@@ -11,9 +11,10 @@
     <section v-if="tracks.length">
       <h2>Music</h2>
       <div v-for="t in tracks" :key="t.title" class="track">
+        <img v-if="t.image" :src="t.image" :alt="t.photoAlt || ''" loading="lazy">
         <p><strong>{{ t.title }}</strong><span v-if="t.year">, {{ t.year }}</span></p>
         <p v-if="t.note">{{ t.note }}</p>
-        <audio controls preload="none" :src="t.url" :aria-label="t.title"></audio>
+        <audio controls preload="none" :src="t.url" :aria-label="t.title" @play="solo"></audio>
       </div>
     </section>
 
@@ -33,13 +34,21 @@
 
 <script setup>
 import collection from '../collection.json'
-import { paintPlaceholder, placeholderTone } from '../gallery/placeholders.js'
+import { paintPlaceholder, placeholderTone, trackPlaceholder } from '../gallery/placeholders.js'
 
 defineEmits(['go'])
 const works = collection.works.map((w, i) => ({
   ...w, url: w.src || paintPlaceholder(i, w.aspect || 1, 900).toDataURL('image/jpeg', 0.85)
 }))
-const tracks = collection.tracks.map(t => ({ ...t, url: t.src || placeholderTone() }))
+const tracks = collection.tracks.map((t, i) => ({
+  ...t,
+  url: t.src || placeholderTone(i),
+  image: t.photo || (t.src ? '' : trackPlaceholder(i).toDataURL('image/jpeg', 0.85))
+}))
+
+function solo (e) { // one song at a time
+  document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause() })
+}
 </script>
 
 <style scoped>
@@ -53,6 +62,8 @@ figure { margin: 0 0 64px; }
 img { display: block; max-width: 100%; max-height: 85vh; }
 figcaption { margin-top: 14px; line-height: 1.5; }
 .line { display: block; color: #5b6b7a; }
+.track { margin-bottom: 40px; }
+.track img { max-height: 320px; margin-bottom: 14px; }
 .track p { margin: 0 0 6px; }
 audio { width: 100%; max-width: 440px; margin-top: 8px; }
 </style>

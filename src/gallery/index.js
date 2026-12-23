@@ -3,33 +3,44 @@ import { EYE, CONSOLE, DOOR_Z, SEAT, MUSIC, inMusic, canStand } from './plan.js'
 import { buildRoom } from './room.js'
 import { Controls } from './controls.js'
 import { Sound } from './sound.js'
-import { paintPlaceholder } from './placeholders.js'
+import { paintPlaceholder, trackPlaceholder } from './placeholders.js'
 import { texture } from './textures.js'
 
+async function loadImage (src) {
+  if (!src) return null
+  const image = new Image()
+  image.src = src
+  try { await image.decode() } catch { console.warn(`Could not load ${src}`); return null }
+  return image
+}
+
 async function loadWork (w, i) {
-  let image
-  if (w.src) {
-    image = new Image()
-    image.src = w.src
-    try { await image.decode() } catch { console.warn(`Could not load ${w.src}`); image = null }
-  }
-  if (!image) image = paintPlaceholder(i, w.aspect || 1)
+  const image = await loadImage(w.src) || paintPlaceholder(i, w.aspect || 1)
   return { ...w, texture: texture(image), aspect: (image.naturalWidth || image.width) / (image.naturalHeight || image.height) }
+}
+
+async function loadTrack (t, i) {
+  let picture = await loadImage(t.photo)
+  // A real song with no photo shows just its name; only stand-ins get stand-in photos.
+  if (!picture && !t.src) picture = trackPlaceholder(i)
+  return { ...t, picture }
 }
 
 /**
  * Open the gallery in a canvas.
  * on.near(index | null): the work the visitor is standing at
- * on.room('main' | 'music'), on.sound({ track, playing, muted }), on.lock(bool), on.exit()
+ * on.room('main' | 'music'), on.sound({ track, index, playing, muted }), on.lock(bool), on.exit()
  */
 export async function openGallery (el, { works, tracks, audio, on }) {
-  const loaded = await Promise.all(works.map(loadWork))
+  const [loaded, playlist] = await Promise.all([
+    Promise.all(works.map(loadWork)), Promise.all(tracks.map(loadTrack))
+  ])
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor('#ece9e3')
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 40)
   camera.rotation.order = 'YXZ'
-  const { all, targets, spots, record, floors } = buildRoom(loaded)
+  const { all, targets, spots, record, floors, songs } = buildRoom(loaded, playlist)
   scene.add(all)
 
   const ray = new THREE.Raycaster()
@@ -53,15 +64,19 @@ export async function openGallery (el, { works, tracks, audio, on }) {
     ray.setFromCamera(mouse.set(px, py), camera)
     const hit = ray.intersectObjects(targets, false)[0]
     if (!hit) return
-    const { work, action } = hit.object.userData
+    const { work, action, track } = hit.object.userData
     if (work !== undefined) return visit(work)
+    if (track !== undefined && inMusic(controls.x)) return sound.select(track)
     if (action === 'exit') return hit.distance < 3.5 ? on.exit() : controls.goTo(0, 6.6, [0, 1.4, 8])
     if (action === 'player') return inMusic(controls.x) ? sound.toggle() : controls.goTo(SEAT.x + 0.9, DOOR_Z, [CONSOLE.x, 1, DOOR_Z])
     if (hit.object.userData.floor) controls.goTo(hit.point.x, hit.point.z)
   }
 
   const controls = new Controls(el, { onPick: pick, onLock: on.lock })
-  const tell = () => on.sound({ track: sound?.track, playing: !!sound?.playing, muted: !!sound?.muted, available: !!sound?.el })
+  const tell = () => {
+    songs?.show(sound?.index ?? 0)
+    on.sound({ track: sound?.track, index: sound?.index, playing: !!sound?.playing, muted: !!sound?.muted, available: !!sound?.el })
+  }
   let sound
   sound = new Sound(audio, tracks, () => tell())
   tell()
@@ -70,7 +85,10 @@ export async function openGallery (el, { works, tracks, audio, on }) {
   window.addEventListener('keydown', e => {
     sound.nudge()
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    // Song keys work only where the songs are, except mute.
     if (e.code === 'KeyM') mute()
+    if (!inMusic(controls.x)) return
+    if (/^Digit[1-9]$/.test(e.code)) sound.select(e.code.slice(5) - 1)
     if (e.code === 'KeyP') sound.toggle()
     if (e.code === 'KeyN') sound.next()
   }, { signal: off.signal })
@@ -124,7 +142,8 @@ export async function openGallery (el, { works, tracks, audio, on }) {
     // The record only turns on screen when you could see it.
     const spinning = sound.playing && controls.x > MUSIC.x0 - 4
     if (spinning) record.rotation.y -= dt * 3.49 // 33 1/3 rpm
-    if (!controls.moved && !spinning) return // nothing changed: save the battery
+    const fading = songs?.step(dt)
+    if (!controls.moved && !spinning && !fading) return // nothing changed: save the battery
     if (controls.moved) {
       controls.moved = false
       sound.hear(controls.x, controls.z, controls.yaw)
@@ -136,7 +155,7 @@ export async function openGallery (el, { works, tracks, audio, on }) {
   renderer.setAnimationLoop(frame)
 
   return {
-    renderer, scene, camera, controls, spots, floors, visit, draw, frame, notice, mute, sound,
+    renderer, scene, camera, controls, spots, floors, songs, visit, draw, frame, notice, mute, sound,
     lock: () => controls.lock(),
     close () {
       renderer.setAnimationLoop(null)
@@ -150,6 +169,7 @@ export async function openGallery (el, { works, tracks, audio, on }) {
         o.geometry.dispose()
         if (!done.has(o.material)) { done.add(o.material); o.material.map?.dispose(); o.material.dispose() }
       })
+      songs?.textures.forEach(t => t.dispose())
       renderer.dispose()
       renderer.forceContextLoss()
     }

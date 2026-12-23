@@ -75,18 +75,23 @@ export function paintPlaceholder (index, aspect, long = 1024) {
   return c
 }
 
-let toneUrl
-/** A slow, soft 32-second loop. Returns a URL for a WAV made in memory. */
-export function placeholderTone () {
-  if (toneUrl) return toneUrl
+/** Stand-in photo for a song, in a few shapes, since real ones will vary. */
+export const trackPlaceholder = i => paintPlaceholder([3, 7, 5, 4][i % 4], [1.5, 0.8, 1, 1.33][i % 4])
+
+const toneUrls = []
+/** A slow, soft 32-second loop, pitched differently for each song. Returns a URL for a WAV made in memory. */
+export function placeholderTone (index = 0) {
+  if (toneUrls[index]) return toneUrls[index]
+  const pitch = [1, 1.335, 0.841, 1.189][index % 4]
   const rate = 22050
   const step = 8 * rate
   const n = step * 4
   const mix = new Float32Array(n)
   const chords = [[110, 220, 261.63, 329.63], [87.31, 174.61, 261.63, 349.23], [130.81, 196, 261.63, 392], [98, 196, 246.94, 293.66]]
-  chords.forEach((notes, c) => notes.forEach((f, k) => {
+  chords.forEach((notes, c) => notes.forEach((note, k) => {
+    const f = note * pitch
     const len = 11 * rate
-    const start = c * step + k * 0.45 * rate
+    const start = c * step + k * (0.2 + (index % 4) * 0.35) * rate
     for (let i = 0; i < len; i++) {
       const t = i / rate
       const env = Math.min(1, t / 1.8) * Math.pow(1 - i / len, 1.6)
@@ -102,6 +107,6 @@ export function placeholderTone () {
   buf.setUint16(32, 2, true); buf.setUint16(34, 16, true)
   text(36, 'data'); buf.setUint32(40, n * 2, true)
   for (let i = 0; i < n; i++) buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, mix[i])) * 32000, true)
-  toneUrl = URL.createObjectURL(new Blob([buf.buffer], { type: 'audio/wav' }))
-  return toneUrl
+  toneUrls[index] = URL.createObjectURL(new Blob([buf.buffer], { type: 'audio/wav' }))
+  return toneUrls[index]
 }

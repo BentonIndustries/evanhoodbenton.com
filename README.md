@@ -19,7 +19,15 @@ Everything shown comes from `src/collection.json`. Put files in `public/art/` an
 - `"place": "feature"` puts a work on the far wall; `"place": "music"` puts it in the music room.
 - `"size": 1.3` makes a work larger, `"frame": "none"` leaves out the white mat.
 - An entry with an empty `src` shows a generated stand-in.
-- Tracks are `{ "title", "year", "note", "src": "/music/file.mp3" }`, played in order.
+
+Songs go under `tracks`, and each can have its own photo:
+
+    { "title": "...", "year": "...", "note": "...", "src": "/music/file.mp3",
+      "photo": "/art/photo.jpg", "photoAlt": "What the photo shows", "photoCaption": "..." }
+
+- Each song becomes a record on the music room wall. They play in order, or pick one.
+- While a song plays, its photo and name are shown above the record player.
+- A song without a photo shows just its name.
 
 ### Preparing pictures
 
@@ -40,4 +48,5 @@ The last line lists any file that still has a location; it should name none.
 - `src/gallery/room.js`: builds the rooms
 - `src/gallery/light.js`: lighting, worked out once at load
 - `src/gallery/controls.js`, `sound.js`: walking, and music that carries through the doorway
+- `src/gallery/songs.js`: the records, and the photo and name of the current song
 - `src/gallery/placeholders.js`: the stand-in art and sound

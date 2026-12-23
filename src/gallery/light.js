@@ -30,6 +30,9 @@ export function makeLights (spots) {
   spot(V(CONSOLE.x - 0.9, 3.1, DOOR_Z + 1.7), V(CONSOLE.x + 0.4, 0.9, DOOR_Z + 1.7), 4, 0.6, LAMP)
   spot(V(SEAT.x, 3.1, SEAT.z), V(SEAT.x, 0, SEAT.z), 3, 0.62, LAMP)
 
+  // Across the shelf of records
+  for (const x of [6.7, 8.55, 10.4]) spot(V(x, 3.1, MUSIC.z1 - 1.6), V(x, 1.5, MUSIC.z1), 5.5, 0.6)
+
   // The glowing ceiling panel, as a row of downward sources.
   for (let i = 0; i < 9; i++) {
     lights.push({ p: V(0, MAIN.h - 0.02, -5.6 + i * 1.4), d: V(0, -1, 0), power: 1.15, area: true, color: DAY })
