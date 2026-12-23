@@ -21,8 +21,18 @@ Everything shown comes from `src/collection.json`. Put files in `public/art/` an
 - An entry with an empty `src` shows a generated stand-in.
 - Tracks are `{ "title", "year", "note", "src": "/music/file.mp3" }`, played in order.
 
-This repository is public. Only add resized copies (about 2000 px on the long side) with
-location data removed, for example: `magick in.jpg -auto-orient -resize 2000x2000\> -strip out.jpg`
+### Preparing pictures
+
+This repository is public, and anything pushed stays in its history even if deleted later.
+Only add resized copies with location data removed. Put originals in `originals/`, which git
+ignores, then (needs `brew install imagemagick exiftool`):
+
+    magick mogrify -path public/art -auto-orient -resize '2000x2000>' -quality 88 -format jpg originals/*
+    exiftool -all= --icc_profile:all -overwrite_original public/art
+    exiftool -r -if '$GPSLatitude' -filename public/art
+
+The second line removes location, camera and other metadata but keeps the color profile.
+The last line lists any file that still has a location; it should name none.
 
 ## Where things are
 
