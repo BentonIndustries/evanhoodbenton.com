@@ -36,6 +36,12 @@ function centred (rows, w, h) {
   return texture(c)
 }
 
+/** A record's label: "Album - Song" goes on two lines. */
+const two = title => {
+  const [a, b] = title.split(' - ')
+  return b ? [[a, 40, 44, 400, 0.8], [b, 50, 98, 500, 1]] : [[title, 50, 50, 500, 1]]
+}
+
 /**
  * The shelf of records on the south wall, and the photo and song name above
  * the record player. `kit` is the room builder's own helpers.
@@ -66,7 +72,7 @@ export function buildSongs (tracks, { world, add, box, M, matte, clickable, keep
     const face = add(new THREE.PlaneGeometry(size, size, 4, 4), matte('#ffffff', { map: sleeveArt(t) }), x, y, wall - 0.0575)
     face.rotation.y = Math.PI
     const name = add(new THREE.PlaneGeometry(step * 0.96, step * 0.96 * 0.22),
-      new THREE.MeshBasicMaterial({ map: centred([[t.title, 54, 66, 500, 1]], 560, 123), transparent: true, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ map: centred(two(t.title), 560, 123), transparent: true, depthWrite: false }),
       x, y - size / 2 - 0.1, wall - 0.006, world, false)
     name.rotation.y = Math.PI
     name.renderOrder = 3

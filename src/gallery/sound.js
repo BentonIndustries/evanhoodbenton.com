@@ -36,6 +36,7 @@ export class Sound {
     this.index = i
     this.el.src = this.track.src || placeholderTone(i)
     this.el.loop = this.tracks.length === 1
+    if (this.spot) this.hear(...this.spot)
     this.onChange()
   }
 
@@ -70,6 +71,7 @@ export class Sound {
 
   hear (x, z, yaw) {
     if (!this.el) return
+    this.spot = [x, z, yaw]
     const room = roomAt(x, z)
     const here = room === 'music'
     // Outside, the sound seems to come from the doorway.
@@ -79,7 +81,8 @@ export class Sound {
     const cutoff = here ? 18000 : 500 + 3500 * Math.exp(-d * 0.7)
     const angle = Math.atan2(sx - x, -(DOOR_Z - z)) + yaw
     const t = this.ctx.currentTime
-    this.gain.gain.setTargetAtTime(this.muted ? 0 : level, t, 0.15)
+    // Each song's own volume evens out recordings made at different levels.
+    this.gain.gain.setTargetAtTime(this.muted ? 0 : Math.min(1, level * (this.track.volume ?? 1)), t, 0.15)
     this.filter.frequency.setTargetAtTime(cutoff, t, 0.2)
     this.pan?.pan.setTargetAtTime(Math.sin(angle) * (here ? 0.35 : 0.6) * Math.min(1, d), t, 0.1)
   }

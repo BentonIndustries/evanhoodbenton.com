@@ -35,6 +35,7 @@ Songs go under `tracks`, and each can have its own photo:
 - Each song becomes a record on the music room wall. They play in order, or pick one.
 - While a song plays, its photo and name are shown above the record player.
 - A song without a photo shows just its name.
+- `"volume"` evens out songs recorded at different levels: 1 leaves one as it is, 0.5 halves it.
 
 ### Preparing pictures
 

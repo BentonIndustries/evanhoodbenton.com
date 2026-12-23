@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { EYE, CONSOLE, DOOR_Z, SEAT, MUSIC, roomAt, canStand } from './plan.js'
+import { ROOMS, EYE, CONSOLE, DOOR_Z, SEAT, MUSIC, roomAt, canStand } from './plan.js'
 import { buildRoom } from './room.js'
 import { Controls } from './controls.js'
 import { Sound } from './sound.js'
@@ -55,7 +55,7 @@ export async function openGallery (el, { works, tracks, links, audio, on }) {
     if (work !== undefined) return visit(work)
     if (link !== undefined) return window.open(links[link].url, '_blank', 'noopener')
     if (track !== undefined && inMusic()) return sound.select(track)
-    if (action === 'exit') return hit.distance < 3.5 ? on.exit() : controls.goTo(0, 6.6, [0, 1.4, 8])
+    if (action === 'exit') return hit.distance < 3.5 ? on.exit() : controls.goTo(0, ROOMS.art.z1 - 1.4, [0, 1.4, ROOMS.art.z1])
     if (action === 'player') return inMusic() ? sound.toggle() : controls.goTo(SEAT.x + 0.9, DOOR_Z, [CONSOLE.x, 1, DOOR_Z])
     if (floor) controls.goTo(hit.point.x, hit.point.z)
   }

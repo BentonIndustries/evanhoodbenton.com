@@ -28,7 +28,7 @@
         <img v-if="t.image" :src="t.image" :alt="t.photoAlt || ''" loading="lazy">
         <p><strong>{{ t.title }}</strong><span v-if="t.year">, {{ t.year }}</span></p>
         <p v-if="t.note">{{ t.note }}</p>
-        <audio controls preload="none" :src="t.url" :aria-label="t.title" @play="solo"></audio>
+        <audio controls preload="none" :src="t.url" :aria-label="t.title" :volume="(t.volume ?? 1) / loudest" @play="solo"></audio>
       </div>
     </section>
   </main>
@@ -50,6 +50,8 @@ const tracks = collection.tracks.map((t, i) => ({
   url: t.src || placeholderTone(i),
   image: t.photo || (t.src ? '' : trackPlaceholder(i).toDataURL('image/jpeg', 0.85))
 }))
+
+const loudest = Math.max(1, ...tracks.map(t => t.volume ?? 1))
 
 function solo (e) { // one song at a time
   document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause() })
